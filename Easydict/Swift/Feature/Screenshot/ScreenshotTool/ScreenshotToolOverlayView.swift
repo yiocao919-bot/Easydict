@@ -35,6 +35,9 @@ struct ScreenshotToolOverlayView: View {
                 if state.phase == .scrolling, let preview = state.previewImage {
                     previewPanel(preview, in: geometry.size)
                 }
+                if let noticeKey = state.noticeKey {
+                    notice(noticeKey)
+                }
             }
         }
         .ignoresSafeArea()
@@ -53,6 +56,7 @@ struct ScreenshotToolOverlayView: View {
         DragGesture(minimumDistance: 0, coordinateSpace: .local)
             .onChanged { value in
                 if state.phase == .selecting {
+                    guard state.canSelect() else { return }
                     if state.dragStart == nil {
                         state.beginDrag(at: value.startLocation)
                     }
@@ -66,6 +70,7 @@ struct ScreenshotToolOverlayView: View {
             }
             .onEnded { value in
                 if state.phase == .selecting {
+                    guard state.canSelect() else { return }
                     state.endDrag(at: value.location)
                 } else if state.phase == .editing, state.dragStart != nil {
                     state.endDrag(at: value.location)
@@ -210,6 +215,20 @@ struct ScreenshotToolOverlayView: View {
             onDone: onDone
         )
         .position(x: frame.midX, y: frame.midY)
+    }
+
+    /// Drawn in the overlay, which live frames exclude, so it never ends up in the long screenshot.
+    private func notice(_ key: LocalizedStringKey) -> some View {
+        Text(key)
+            .font(.system(size: 12, weight: .medium))
+            .foregroundStyle(.white)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 6)
+            .background(Color.red.opacity(0.88), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .frame(width: max(state.selectedRect.width - 16, 200))
+            .position(x: state.selectedRect.midX, y: state.selectedRect.minY + 28)
+            .allowsHitTesting(false)
     }
 
     private func previewPanel(_ image: CGImage, in screenSize: CGSize) -> some View {

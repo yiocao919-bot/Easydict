@@ -40,6 +40,11 @@ final class ScreenshotToolState: ObservableObject {
     @Published var dragStart: CGPoint?
     @Published var previewImage: CGImage?
     @Published var resultPixelHeight = 0
+    /// Tells the user when the long screenshot is missing content.
+    @Published var noticeKey: LocalizedStringKey?
+
+    /// Only one screen can hold a selection at a time.
+    var canSelect: () -> Bool = { true }
 
     var screenBounds: CGRect {
         CGRect(origin: .zero, size: screen.frame.size)
@@ -66,6 +71,10 @@ final class ScreenshotToolState: ObservableObject {
 
     func updateHover(at appKitPoint: CGPoint) {
         guard phase == .selecting else { return }
+        guard canSelect() else {
+            hoverRect = .zero
+            return
+        }
         hoverRect = ScreenshotToolWindowLookup.windowRect(at: appKitPoint, on: screen) ?? .zero
     }
 

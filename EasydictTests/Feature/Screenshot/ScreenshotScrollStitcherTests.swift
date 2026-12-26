@@ -42,6 +42,22 @@ struct ScreenshotScrollStitcherTests {
 
         #expect(image.height == 80)
     }
+
+    @Test("Reports skipped content and recovers after scrolling back")
+    func reportsSkippedContent() async throws {
+        let page = try makePage(width: 80, height: 400)
+        let stitcher = ScreenshotScrollStitcher()
+        stitcher.startStitching(with: try crop(page, y: 0, height: 80))
+        stitcher.addImage(try crop(page, y: 300, height: 80))
+        #expect(await stitcher.status() == .lost)
+
+        stitcher.addImage(try crop(page, y: 24, height: 80))
+        #expect(await stitcher.status() == .matched)
+
+        stitcher.addImage(try crop(page, y: 300, height: 80))
+        _ = await stitcher.stopStitching()
+        #expect(stitcher.isIncomplete)
+    }
 }
 
 private func makePage(width: Int, height: Int) throws -> CGImage {

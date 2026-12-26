@@ -9162,6 +9162,147 @@
         }
       }
     },
+    "screenshot_tool.notice_lost" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrolled too fast to match. Scroll back a little, then continue slowly."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desplazamiento demasiado rápido. Retrocede un poco y continúa despacio."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "スクロールが速すぎて接続できません。少し戻してからゆっくり続けてください。"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Posúvanie bolo príliš rýchle. Vráťte sa trochu späť a pokračujte pomaly."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "اسکرول بہت تیز تھا۔ تھوڑا پیچھے جائیں، پھر آہستہ جاری رکھیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "滚动太快，内容没接上。请往回滚一点，再慢慢往下滚"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "捲動太快，內容沒接上。請往回捲一點，再慢慢往下捲"
+          }
+        }
+      }
+    },
+    "screenshot_tool.notice_too_long" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maximum height reached. Later content is not included."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Altura máxima alcanzada. El contenido posterior no se incluye."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "最大の高さに達しました。以降の内容は含まれません。"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dosiahnutá maximálna výška. Ďalší obsah nie je zahrnutý."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "زیادہ سے زیادہ اونچائی پوری ہو گئی۔ بعد کا مواد شامل نہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已达到长图的最大高度，后面的内容不会加入"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已達到長圖的最大高度，後面的內容不會加入"
+          }
+        }
+      }
+    },
+    "screenshot_tool.notice_incomplete" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "This long screenshot is incomplete. Some content is missing."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta captura larga está incompleta. Falta contenido."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この長いスクリーンショットは不完全です。一部の内容が欠けています。"
+          }
+        },
+        "sk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Táto dlhá snímka je neúplná. Časť obsahu chýba."
+          }
+        },
+        "ur" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "یہ لمبی اسکرین شاٹ نامکمل ہے۔ کچھ مواد موجود نہیں۔"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "这张长图不完整，缺少部分内容"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "這張長圖不完整，缺少部分內容"
+          }
+        }
+      }
+    },
     "screenshot_tool.done" : {
       "extractionState" : "manual",
       "localizations" : {

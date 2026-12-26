@@ -277,6 +277,16 @@ private struct PixelOverlap {
     }
 }
 
+// MARK: - ScreenshotScrollStatus
+
+enum ScreenshotScrollStatus: Sendable {
+    case matched
+    /// The latest frame does not overlap the captured content. Scrolling back can recover.
+    case lost
+    /// The image reached its maximum height, so later content is left out.
+    case tooLong
+}
+
 // MARK: - ScreenshotScrollStitcher
 
 final class ScreenshotScrollStitcher {
@@ -302,6 +312,11 @@ final class ScreenshotScrollStitcher {
     }
 
     func waitForPendingImages() async { await pendingTask?.value }
+
+    func status() async -> ScreenshotScrollStatus {
+        await waitForPendingImages()
+        return await worker.status
+    }
 
     func previewImage() async -> NSImage? {
         await waitForPendingImages()
@@ -354,12 +369,17 @@ private actor ScreenshotScrollStitchWorker {
 
     // MARK: Internal
 
+    var status: ScreenshotScrollStatus {
+        reachedMaximumHeight ? .tooLong : hasUnmatchedFrame ? .lost : .matched
+    }
+
     func start(with frame: ScreenshotScrollFrame) {
         stitched = frame
         previous = frame
         position = 0
         lastAppendHeight = 0
         hasUnmatchedFrame = false
+        reachedMaximumHeight = false
     }
 
     func add(_ frame: ScreenshotScrollFrame) {
@@ -371,7 +391,7 @@ private actor ScreenshotScrollStitchWorker {
         let nextPosition = position + Int(estimate.translation.y.rounded())
         let growth = nextPosition + frame.image.height - base.image.height
         if base.image.height + max(growth, 0) > 30000 {
-            hasUnmatchedFrame = true
+            reachedMaximumHeight = true
             return
         }
         // Refresh only recent pixels well inside the viewport, after the page has painted them.
@@ -395,12 +415,13 @@ private actor ScreenshotScrollStitchWorker {
     }
 
     func finish() -> (ScreenshotScrollFrame?, Bool) {
-        let result = (stitched, hasUnmatchedFrame)
+        let result = (stitched, hasUnmatchedFrame || reachedMaximumHeight)
         stitched = nil
         previous = nil
         position = 0
         lastAppendHeight = 0
         hasUnmatchedFrame = false
+        reachedMaximumHeight = false
         return result
     }
 
@@ -411,6 +432,7 @@ private actor ScreenshotScrollStitchWorker {
     private var position = 0
     private var lastAppendHeight = 0
     private var hasUnmatchedFrame = false
+    private var reachedMaximumHeight = false
     private let offsetEstimator: any ScreenshotScrollOffsetEstimating
 
     private func composite(
