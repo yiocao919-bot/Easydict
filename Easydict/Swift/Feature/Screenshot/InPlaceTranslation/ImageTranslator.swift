@@ -43,6 +43,8 @@ struct ImageTranslator {
 
     private func recognizeLines(in image: CGImage) async throws -> [ImageTextLine] {
         let engine = AppleOCREngine()
+        // The window shows progress, so waiting for the models beats an empty result.
+        engine.recognitionTimeout = 45
         var lines: [ImageTextLine] = []
         var top = 0
         while top < image.height {

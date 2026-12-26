@@ -25,6 +25,34 @@ import NaturalLanguage
 public class AppleOCREngine: NSObject {
     // MARK: Internal
 
+    /// Maximum time for an accurate attempt (including slot waiting) or one fast fallback.
+    var recognitionTimeout: TimeInterval = 5
+
+    /// Loads the accurate recognition models in the background. On macOS 27 the first accurate request
+    /// can take well over ten seconds, which would otherwise make the first screenshot fail.
+    @objc
+    @MainActor
+    static func prewarm() {
+        let size = NSSize(width: 480, height: 120)
+        let image = NSImage(size: size, flipped: false) { rect in
+            NSColor.white.setFill()
+            rect.fill()
+            let attributes: [NSAttributedString.Key: Any] = [
+                .font: NSFont.systemFont(ofSize: 32), .foregroundColor: NSColor.black,
+            ]
+            ("Hello world 你好世界" as NSString).draw(at: NSPoint(x: 24, y: 40), withAttributes: attributes)
+            return true
+        }
+        guard let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else { return }
+        Task.detached(priority: .utility) {
+            let engine = AppleOCREngine()
+            engine.recognitionTimeout = 60
+            let start = Date()
+            let lines = try? await engine.recognizeLines(in: cgImage)
+            logInfo("OCR prewarm: \(lines?.count ?? 0) lines in \(Date().timeIntervalSince(start)) seconds")
+        }
+    }
+
     /// Performs text recognition on a given image using async/await.
     ///
     /// This method orchestrates a one-pass or two-pass OCR process:
@@ -130,9 +158,6 @@ public class AppleOCREngine: NSObject {
 
     /// Protected by `accurateRecognitionLock` until the underlying Vision operation exits.
     private static var hasAccurateRecognitionInFlight = false
-
-    /// Maximum time for an accurate attempt (including slot waiting) or one fast fallback.
-    private let recognitionTimeout: TimeInterval = 5
 
     /// The text processor responsible for sorting, merging, and normalizing the OCR results.
     private let textProcessor = OCRTextProcessor()
