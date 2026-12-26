@@ -1,0 +1,12 @@
+name: Probe runners
+on: {push: {branches: [probe-runner]}}
+permissions: {contents: read}
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps: [{run: "uname -a"}]
+  mac26:
+    runs-on: macos-26
+    timeout-minutes: 5
+    steps: [{run: "sw_vers; ls -d /Applications/Xcode*; xcodebuild -version"}]
