@@ -2,14 +2,14 @@ name: Build compact popup
 
 on:
   push:
-    branches: [compact-popup]
+    branches: [compact-popup-macos26]
 
 permissions:
   contents: read
 
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
       - uses: actions/checkout@v6
