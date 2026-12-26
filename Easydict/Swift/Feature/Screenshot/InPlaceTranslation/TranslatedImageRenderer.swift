@@ -44,7 +44,9 @@ struct TranslatedImageRenderer {
             }
             let background = fills[0].1
             let foreground = bitmap.textColor(in: block.lines[0].rect.integral.intersection(bounds), on: background)
-            return Item(block: block, text: text, fills: fills, foreground: foreground)
+            // Paragraphs wrap within their own width; a single line may grow into blank space.
+            let growth = block.lines.count > 1 ? 0 : bitmap.blankWidth(rightOf: fills[0].0, matching: background)
+            return Item(block: block, text: text, fills: fills, foreground: foreground, growth: growth)
         }
 
         // Use the image coordinates of the blocks: `top-left` origin.
@@ -71,10 +73,12 @@ struct TranslatedImageRenderer {
         let text: String
         let fills: [(CGRect, NSColor)]
         let foreground: NSColor
+        /// Blank pixels to the right of the block.
+        let growth: CGFloat
     }
 
     private static func draw(_ item: Item, in bounds: CGRect, obstacles: [ImageTextBlock]) {
-        let area = availableArea(for: item.block, in: bounds, obstacles: obstacles)
+        let area = availableArea(for: item.block, growth: item.growth, in: bounds, obstacles: obstacles)
         let options: NSString.DrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
         let preferred = item.block.lineHeight * 0.82
         var size = preferred
@@ -96,7 +100,7 @@ struct TranslatedImageRenderer {
 
     /// Lets a translation use empty space to the right without reaching other text.
     private static func availableArea(
-        for block: ImageTextBlock, in bounds: CGRect, obstacles: [ImageTextBlock]
+        for block: ImageTextBlock, growth: CGFloat, in bounds: CGRect, obstacles: [ImageTextBlock]
     )
         -> CGRect {
         let slack = block.lineHeight * 0.25
@@ -106,7 +110,7 @@ struct TranslatedImageRenderer {
             .filter { $0 != block && $0.rect.intersects(row) && $0.rect.minX >= block.rect.maxX }
             .map(\.rect.minX).min() ?? bounds.maxX
         let room = nextText - block.lineHeight * 0.5 - area.minX
-        area.size.width = max(area.width, min(room, area.width * 1.6))
+        area.size.width = max(area.width, min(room, area.width * 1.6, area.width + growth))
         return area.intersection(bounds)
     }
 
@@ -144,6 +148,25 @@ private struct Bitmap {
         for y in top ..< bottom { add(left, y); add(right - 1, y) }
         guard let best = counts.values.max(by: { $0.count < $1.count }) else { return .white }
         return color(best.sum / best.count)
+    }
+
+    /// How far the background continues to the right of an area.
+    func blankWidth(rightOf rect: CGRect, matching background: NSColor) -> CGFloat {
+        let (_, top, right, bottom) = edges(rect)
+        guard bottom > top else { return 0 }
+        let base = SIMD3(
+            Int(background.redComponent * 255), Int(background.greenComponent * 255),
+            Int(background.blueComponent * 255)
+        )
+        var x = right
+        while x < width {
+            for y in stride(from: top, to: bottom, by: 2) {
+                let delta = self[x, y] &- base
+                if abs(delta.x) + abs(delta.y) + abs(delta.z) > 36 { return CGFloat(x - right) }
+            }
+            x += 1
+        }
+        return CGFloat(x - right)
     }
 
     /// The average of the pixels that stand out most from the background.
