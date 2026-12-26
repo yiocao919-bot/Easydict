@@ -37,6 +37,7 @@ struct MenuItemView: View {
             Divider()
 
             screenshotItem.keyboardShortcut(.snipTranslate)
+            inPlaceTranslateItem.keyboardShortcut(.inPlaceTranslate)
             silentScreenshotOCRItem.keyboardShortcut(.silentScreenshotOCR)
 
             if showOCRMenuItems {
@@ -118,6 +119,10 @@ struct MenuItemView: View {
 
     @ViewBuilder private var miniWindowItem: some View {
         menuItem(for: .showMiniWindow)
+    }
+
+    @ViewBuilder private var inPlaceTranslateItem: some View {
+        menuItem(for: .inPlaceTranslate)
     }
 
     @ViewBuilder private var silentScreenshotOCRItem: some View {

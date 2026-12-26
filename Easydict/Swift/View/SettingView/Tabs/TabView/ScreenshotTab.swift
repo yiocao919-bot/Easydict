@@ -18,7 +18,7 @@ struct ScreenshotTab: View {
     var body: some View {
         Form {
             Section {
-                ShortcutRows(actions: [.snipTranslate, .silentScreenshotOCR])
+                ShortcutRows(actions: [.snipTranslate, .inPlaceTranslate, .silentScreenshotOCR])
 
                 SheetChevronRow("setting.shortcuts.all", width: 560) {
                     OCRShortcutsSheet()

@@ -55,6 +55,27 @@ public class AppleOCREngine: NSObject {
         )
     }
 
+    /// Recognizes lines with their position in image pixels. Returns no lines if there is no text.
+    func recognizeLines(in image: CGImage) async throws -> [ImageTextLine] {
+        let observations: [EZRecognizedTextObservation]
+        do {
+            observations = try await performVisionOCR(on: image, language: .auto)
+        } catch let error as QueryError where error.type == .noResult {
+            return []
+        }
+        let width = CGFloat(image.width), height = CGFloat(image.height)
+        return observations.map { observation in
+            let box = observation.boundingBox
+            return ImageTextLine(
+                text: observation.firstText,
+                rect: CGRect(
+                    x: box.minX * width, y: (1 - box.maxY) * height,
+                    width: box.width * width, height: box.height * height
+                )
+            )
+        }
+    }
+
     func pasteboardOCR() {
         logInfo("Pasteboard OCR")
         if let image = NSPasteboard.general.image {
