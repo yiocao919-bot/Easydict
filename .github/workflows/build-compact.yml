@@ -1,0 +1,51 @@
+name: Build compact popup
+
+on:
+  push:
+    branches: [compact-popup]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Build
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild build \
+            -workspace Easydict.xcworkspace \
+            -scheme Easydict \
+            -configuration Release \
+            -destination 'generic/platform=macOS' \
+            -derivedDataPath "$RUNNER_TEMP/Build" \
+            ARCHS=arm64 \
+            ENABLE_DEBUG_DYLIB=NO \
+            EASYDICT_RELEASE_PACKAGING=YES \
+            CODE_SIGNING_ALLOWED=NO > "$RUNNER_TEMP/build.log" 2>&1 || {
+              grep -E 'error:|BUILD FAILED' "$RUNNER_TEMP/build.log" | sort -u | head -60
+              tail -60 "$RUNNER_TEMP/build.log"
+              exit 1
+            }
+          tail -3 "$RUNNER_TEMP/build.log"
+
+      - name: Sign ad hoc and package
+        run: |
+          APP="$RUNNER_TEMP/Build/Build/Products/Release/Easydict.app"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" Easydict-compact.zip
+          shasum -a 256 Easydict-compact.zip
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Easydict-compact
+          path: Easydict-compact.zip
+          if-no-files-found: error

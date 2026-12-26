@@ -18,7 +18,7 @@ final class PopButtonWindow: NSPanel {
     @objc
     init(onQuery: @escaping () -> ()) {
         self.onQuery = onQuery
-        let frame = NSRect(x: 0, y: 0, width: 23, height: 23)
+        let frame = NSRect(x: 0, y: 0, width: 36, height: 36)
         super.init(
             contentRect: frame,
             styleMask: [.borderless, .nonactivatingPanel],
@@ -35,7 +35,7 @@ final class PopButtonWindow: NSPanel {
         button.imageScaling = .scaleProportionallyDown
         button.isBordered = false
         button.wantsLayer = true
-        button.layer?.cornerRadius = 5
+        button.layer?.cornerRadius = 8
         button.layer?.masksToBounds = true
         button.target = self
         button.action = #selector(queryOnClick)

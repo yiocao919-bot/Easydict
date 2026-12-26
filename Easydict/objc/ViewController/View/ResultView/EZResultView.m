@@ -373,6 +373,30 @@
     [self updateWordResultViewHeight:contentHeight];
 }
 
+/// The mini window shows only the translation once a result arrives.
+/// Keep the top bar while loading, collapsed, or failed, so its status and retry controls stay reachable.
+- (BOOL)shouldHideTopBar {
+    return self.service.windowType == EZWindowTypeMini && self.result.hasTranslatedResult
+        && self.result.isShowing && !self.result.error;
+}
+
+- (void)updateTopBarVisibility:(BOOL)hidesTopBar {
+    self.topBarView.hidden = hidesTopBar;
+    self.serviceIcon.hidden = hidesTopBar;
+    self.serviceNameLabel.hidden = hidesTopBar;
+    self.serviceModelButton.hidden = hidesTopBar;
+    self.arrowButton.hidden = hidesTopBar;
+    // `EZLoadingAnimationView` manages its own hidden state.
+    self.loadingView.alphaValue = hidesTopBar ? 0 : 1;
+
+    // These buttons are shown on demand by `updateAllButtonStatus`.
+    if (hidesTopBar) {
+        self.errorImageView.hidden = YES;
+        self.stopButton.hidden = YES;
+        self.retryButton.hidden = YES;
+    }
+}
+
 - (void)updateWordResultViewHeight:(CGFloat)wordResultViewHeight {
     if (self.result.htmlString.length) {
         self.result.webViewManager.wordResultViewHeight = wordResultViewHeight;
@@ -384,8 +408,12 @@
         }
     }
     
+    BOOL hidesTopBar = [self shouldHideTopBar];
+    CGFloat topBarHeight = hidesTopBar ? 0 : EZResultViewMiniHeight;
+    [self updateTopBarVisibility:hidesTopBar];
+
     [self.wordResultView mas_updateConstraints:^(MASConstraintMaker *make) {
-        make.top.equalTo(self.topBarView.mas_bottom);
+        make.top.equalTo(self).offset(topBarHeight);
         make.left.right.equalTo(self);
         
         make.height.mas_equalTo(wordResultViewHeight);
@@ -393,7 +421,7 @@
     
     CGFloat viewHeight = EZResultViewMiniHeight;
     if (self.result.hasShowingResult && self.result.isShowing) {
-        viewHeight = EZResultViewMiniHeight + wordResultViewHeight;
+        viewHeight = topBarHeight + wordResultViewHeight;
 //        MMLogInfo(@"show result view height: %@", @(self.height));
     }
     self.result.viewHeight = viewHeight;
