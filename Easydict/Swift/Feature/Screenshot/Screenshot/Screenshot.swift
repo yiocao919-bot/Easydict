@@ -22,7 +22,7 @@ class Screenshot: NSObject {
 
     @objc
     public func startCapture(completion: @escaping (NSImage?, NSScreen?, CGPoint) -> ()) {
-        if isTakingScreenshot {
+        if isTakingScreenshot || ScreenshotTool.shared.isActive {
             completion(nil, nil, .zero)
             return
         }

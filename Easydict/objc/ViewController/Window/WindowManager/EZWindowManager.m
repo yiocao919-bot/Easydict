@@ -511,7 +511,7 @@ allowsResultGrowthToMoveWindow:(BOOL)allowsResultGrowthToMoveWindow {
     
     [self saveFrontmostApplication];
 
-    if (Screenshot.shared.isTakingScreenshot) {
+    if (Screenshot.shared.isTakingScreenshot || ScreenshotTool.shared.isActive) {
         return;
     }
 
@@ -819,7 +819,7 @@ allowsResultGrowthToMoveWindow:(BOOL)allowsResultGrowthToMoveWindow {
     }
 
     [self saveFrontmostApplication];
-    if (Screenshot.shared.isTakingScreenshot) {
+    if (Screenshot.shared.isTakingScreenshot || ScreenshotTool.shared.isActive) {
         return;
     }
 
@@ -841,7 +841,7 @@ allowsResultGrowthToMoveWindow:(BOOL)allowsResultGrowthToMoveWindow {
     MMLogInfo(@"inputTranslate");
 
     [self saveFrontmostApplication];
-    if (Screenshot.shared.isTakingScreenshot) {
+    if (Screenshot.shared.isTakingScreenshot || ScreenshotTool.shared.isActive) {
         return;
     }
 
@@ -958,7 +958,7 @@ allowsResultGrowthToMoveWindow:(BOOL)allowsResultGrowthToMoveWindow {
 
     [self saveFrontmostApplication];
 
-    if (Screenshot.shared.isTakingScreenshot) {
+    if (Screenshot.shared.isTakingScreenshot || ScreenshotTool.shared.isActive) {
         MMLogWarn(@"Already snapshotting, ignoring request");
         return;
     }
@@ -983,7 +983,7 @@ allowsResultGrowthToMoveWindow:(BOOL)allowsResultGrowthToMoveWindow {
 #pragma mark - Application Shortcut
 
 - (void)rerty {
-    if (Screenshot.shared.isTakingScreenshot) {
+    if (Screenshot.shared.isTakingScreenshot || ScreenshotTool.shared.isActive) {
         return;
     }
 
@@ -1024,6 +1024,8 @@ allowsResultGrowthToMoveWindow:(BOOL)allowsResultGrowthToMoveWindow {
 
     if (Screenshot.shared.isTakingScreenshot) {
         [Screenshot.shared finishCapture:nil];
+    } else if (ScreenshotTool.shared.isActive) {
+        [ScreenshotTool.shared cancel];
     } else {
         [self closeFloatingWindow];
     }

@@ -133,6 +133,7 @@ extension KeyHolderWrapper {
                 .toggleAutoSelectText: DefaultsKeyWrapper(.toggleAutoSelectTextShortcut),
                 .silentScreenshotOCR: DefaultsKeyWrapper(.silentScreenshotOCRShortcut),
                 .inPlaceTranslate: DefaultsKeyWrapper(.inPlaceTranslateShortcut),
+                .screenshotTool: DefaultsKeyWrapper(.screenshotToolShortcut),
                 .showMiniWindow: DefaultsKeyWrapper(.showMiniWindowShortcut),
                 .pasteboardTranslate: DefaultsKeyWrapper(.pasteboardTranslateShortcut),
                 .translateAndReplace: DefaultsKeyWrapper(.translateAndReplaceShortcut),
