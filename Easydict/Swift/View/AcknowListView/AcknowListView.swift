@@ -45,6 +45,10 @@ struct AcknowListView: View {
                 title: "ArgumentParser",
                 repository: URL(string: "https://github.com/mysteriouspants/ArgumentParser")!
             ),
+            .init(
+                title: "ScrollSnap",
+                repository: URL(string: "https://github.com/Brkgng/ScrollSnap")!
+            ),
         ]
 
         acknowList?.acknowledgements += manualAcknowList

@@ -13,6 +13,8 @@ import SwiftUI
 enum ScreenshotToolPhase {
     case selecting
     case editing
+    case scrolling
+    case reviewing
 }
 
 // MARK: - ScreenshotToolState
@@ -36,23 +38,29 @@ final class ScreenshotToolState: ObservableObject {
     @Published var hoverRect: CGRect = .zero
     @Published var selectedRect: CGRect = .zero
     @Published var dragStart: CGPoint?
+    @Published var previewImage: CGImage?
+    @Published var resultPixelHeight = 0
 
     var screenBounds: CGRect {
         CGRect(origin: .zero, size: screen.frame.size)
     }
 
     var activeRect: CGRect {
-        if phase == .editing || !selectedRect.isEmpty {
+        if phase != .selecting || !selectedRect.isEmpty {
             return selectedRect
         }
         return hoverRect
+    }
+
+    var showsLiveSelection: Bool {
+        phase == .scrolling
     }
 
     var pixelSizeText: String {
         let rect = selectedRect.isEmpty ? hoverRect : selectedRect
         guard !rect.isEmpty else { return "" }
         let width = Int((rect.width * scale).rounded())
-        let height = Int((rect.height * scale).rounded())
+        let height = resultPixelHeight > 0 ? resultPixelHeight : Int((rect.height * scale).rounded())
         return "\(width) × \(height)"
     }
 
@@ -70,6 +78,9 @@ final class ScreenshotToolState: ObservableObject {
 
     func updateDrag(to point: CGPoint) {
         guard let dragStart else { return }
+        if phase != .selecting, phase != .editing {
+            return
+        }
         if phase == .selecting {
             selectedRect = ScreenshotToolGeometry.normalized(CGRect(
                 x: dragStart.x,
@@ -101,6 +112,10 @@ final class ScreenshotToolState: ObservableObject {
             return
         }
 
+        if phase != .selecting {
+            return
+        }
+
         let distance = dragStart.map { hypot(point.x - $0.x, point.y - $0.y) } ?? 0
         if distance < 4, let windowRect = ScreenshotToolWindowLookup.windowRect(
             at: NSEvent.mouseLocation,
@@ -121,6 +136,7 @@ final class ScreenshotToolState: ObservableObject {
     }
 
     func beginEditDrag(at point: CGPoint) {
+        guard phase == .editing else { return }
         dragStart = point
         moveStartRect = selectedRect
         resizeStartRect = selectedRect

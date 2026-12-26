@@ -38,6 +38,7 @@ final class ScreenshotTool: NSObject {
         isActive = true
         sessionID = UUID()
         NSCursor.crosshair.push()
+        cursorPushed = true
         setupKeyboard()
         showOverlays()
         if overlayWindows.isEmpty {
@@ -59,6 +60,19 @@ final class ScreenshotTool: NSObject {
     private let keyboardEventTap = ScreenshotKeyboardEventTap()
     private var eventMonitor: Any?
     private var activeScreen: NSScreen?
+    private var cursorPushed = false
+    private var scrollMonitor: Any?
+    private var scrollTimer: Timer?
+    private var scrollToolbarWindow: NSWindow?
+    private var stitcher: ScreenshotScrollStitcher?
+    private var isCapturingScrollFrame = false
+    private var isFinishingLongCapture = false
+    private var resultImage: CGImage?
+    private var resultScale: CGFloat = 1
+
+    private var isScrolling: Bool {
+        states.values.contains { $0.phase == .scrolling }
+    }
 
     private func showOverlays() {
         hideOverlays()
@@ -68,6 +82,7 @@ final class ScreenshotTool: NSObject {
             let view = ScreenshotToolOverlayView(
                 state: state,
                 onTranslate: { [weak self] in self?.translateSelection() },
+                onLongCapture: { [weak self] in self?.startLongCapture() },
                 onSave: { [weak self] in self?.saveSelection() },
                 onCancel: { [weak self] in self?.cancel() },
                 onDone: { [weak self] in self?.finish(copyImage: true) }
@@ -115,7 +130,11 @@ final class ScreenshotTool: NSObject {
                 if key == kVK_Escape {
                     self?.cancel()
                 } else if key == kVK_Return || key == kVK_ANSI_KeypadEnter {
-                    self?.finish(copyImage: true)
+                    if self?.isScrolling == true {
+                        self?.finishLongCapture()
+                    } else {
+                        self?.finish(copyImage: true)
+                    }
                 }
             }
         }
@@ -128,8 +147,11 @@ final class ScreenshotTool: NSObject {
 
     private func currentSelection() -> (ScreenshotToolState, CGImage)? {
         let screen = activeScreen ?? NSScreen.currentMouseScreen() ?? NSScreen.main
-        guard let screen, let state = states[screen], state.phase == .editing else { return nil }
-        guard let image = crop(state) else { return nil }
+        guard let screen, let state = states[screen] else { return nil }
+        if state.phase == .reviewing, let resultImage {
+            return (state, resultImage)
+        }
+        guard state.phase == .editing, let image = crop(state) else { return nil }
         return (state, image)
     }
 
@@ -146,14 +168,23 @@ final class ScreenshotTool: NSObject {
 
     private func finish(copyImage: Bool) {
         guard isActive else { return }
+        if isScrolling {
+            if copyImage {
+                finishLongCapture(copyAfter: true)
+            } else {
+                tearDown()
+            }
+            return
+        }
         let selection = currentSelection()
         tearDown()
         guard copyImage, let selection else { return }
+        let scale = selection.0.phase == .reviewing ? resultScale : selection.0.scale
         let image = NSImage(
             cgImage: selection.1,
             size: CGSize(
-                width: CGFloat(selection.1.width) / selection.0.scale,
-                height: CGFloat(selection.1.height) / selection.0.scale
+                width: CGFloat(selection.1.width) / scale,
+                height: CGFloat(selection.1.height) / scale
             )
         )
         NSPasteboard.general.clearContents()
@@ -170,7 +201,7 @@ final class ScreenshotTool: NSObject {
         )
         let image = selection.1
         let screen = state.screen
-        let scale = state.scale
+        let scale = state.phase == .reviewing ? resultScale : state.scale
         tearDown()
         MainActor.assumeIsolated {
             CaptureResultWindow.show(image, scale: scale, on: screen, origin: origin, translate: true)
@@ -179,11 +210,12 @@ final class ScreenshotTool: NSObject {
 
     private func saveSelection() {
         guard let selection = currentSelection() else { return }
+        let scale = selection.0.phase == .reviewing ? resultScale : selection.0.scale
         let image = NSImage(
             cgImage: selection.1,
             size: CGSize(
-                width: CGFloat(selection.1.width) / selection.0.scale,
-                height: CGFloat(selection.1.height) / selection.0.scale
+                width: CGFloat(selection.1.width) / scale,
+                height: CGFloat(selection.1.height) / scale
             )
         )
         tearDown()
@@ -196,14 +228,200 @@ final class ScreenshotTool: NSObject {
         _ = image.write(to: url, using: .png)
     }
 
+    private func startLongCapture() {
+        guard isActive, let screen = activeScreen ?? NSScreen.currentMouseScreen() ?? NSScreen.main,
+              let state = states[screen], state.phase == .editing,
+              let window = overlayWindows[screen]
+        else { return }
+
+        activeScreen = screen
+        resultImage = nil
+        resultScale = state.scale
+        state.phase = .scrolling
+        state.previewImage = nil
+        state.resultPixelHeight = 0
+        for overlay in overlayWindows.values {
+            overlay.ignoresMouseEvents = true
+        }
+        if cursorPushed {
+            NSCursor.pop()
+            cursorPushed = false
+        }
+        showScrollToolbar(for: state)
+
+        let stitcher = ScreenshotScrollStitcher()
+        self.stitcher = stitcher
+        guard let first = liveFrame(for: state, window: window) else {
+            self.stitcher = nil
+            state.phase = .editing
+            restoreOverlayInput()
+            return
+        }
+        stitcher.startStitching(with: nsImage(first, scale: state.scale))
+        state.resultPixelHeight = first.height
+        startScrollMonitoring()
+    }
+
+    private func finishLongCapture(copyAfter: Bool = false) {
+        guard isScrolling, let stitcher, !isFinishingLongCapture else { return }
+        isFinishingLongCapture = true
+        stopScrollMonitoring()
+        let session = sessionID
+        let screen = activeScreen
+        let state = screen.flatMap { states[$0] }
+        Task { @MainActor in
+            await stitcher.waitForPendingImages()
+            guard self.isActive, self.sessionID == session else { return }
+            if let state, let window = screen.flatMap({ self.overlayWindows[$0] }),
+               let frame = self.liveFrame(for: state, window: window) {
+                stitcher.addImage(self.nsImage(frame, scale: state.scale))
+            }
+            let image = await stitcher.stopStitching()
+            guard self.isActive, self.sessionID == session else { return }
+            self.stitcher = nil
+            self.isFinishingLongCapture = false
+            guard let state, let image,
+                  let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil)
+            else {
+                state?.phase = .editing
+                self.restoreOverlayInput()
+                return
+            }
+            self.resultImage = cgImage
+            self.resultScale = state.scale
+            state.previewImage = cgImage
+            state.resultPixelHeight = cgImage.height
+            state.phase = .reviewing
+            self.restoreOverlayInput()
+            if copyAfter {
+                self.finish(copyImage: true)
+            }
+        }
+    }
+
+    private func startScrollMonitoring() {
+        stopScrollMonitoring()
+        scrollMonitor = NSEvent.addGlobalMonitorForEvents(matching: .scrollWheel) { [weak self] _ in
+            DispatchQueue.main.async { self?.captureScrollFrame() }
+        }
+        scrollTimer = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { [weak self] _ in
+            self?.captureScrollFrame()
+        }
+    }
+
+    private func stopScrollMonitoring() {
+        if let scrollMonitor {
+            NSEvent.removeMonitor(scrollMonitor)
+            self.scrollMonitor = nil
+        }
+        scrollTimer?.invalidate()
+        scrollTimer = nil
+    }
+
+    private func captureScrollFrame() {
+        guard isScrolling, !isCapturingScrollFrame,
+              let screen = activeScreen, let state = states[screen],
+              let window = overlayWindows[screen], let stitcher,
+              let frame = liveFrame(for: state, window: window)
+        else { return }
+        isCapturingScrollFrame = true
+        let session = sessionID
+        stitcher.addImage(nsImage(frame, scale: state.scale))
+        Task { @MainActor in
+            await stitcher.waitForPendingImages()
+            guard self.isActive, self.sessionID == session, self.isScrolling else {
+                self.isCapturingScrollFrame = false
+                return
+            }
+            if let preview = await stitcher.previewImage(),
+               let cgImage = preview.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                state.previewImage = cgImage
+                state.resultPixelHeight = cgImage.height
+            }
+            self.isCapturingScrollFrame = false
+        }
+    }
+
+    private func liveFrame(for state: ScreenshotToolState, window: NSWindow) -> CGImage? {
+        ScreenshotScrollCapture.image(below: window, screen: state.screen, rect: state.selectedRect)
+    }
+
+    private func nsImage(_ image: CGImage, scale: CGFloat) -> NSImage {
+        NSImage(
+            cgImage: image,
+            size: CGSize(width: CGFloat(image.width) / scale, height: CGFloat(image.height) / scale)
+        )
+    }
+
+    private func showScrollToolbar(for state: ScreenshotToolState) {
+        scrollToolbarWindow?.orderOut(nil)
+        let size = ScreenshotToolToolbarMetrics.scrollingSize
+        let local = ScreenshotToolGeometry.toolbarFrame(
+            selection: state.selectedRect,
+            toolbarSize: size,
+            screenSize: state.screen.frame.size
+        )
+        let frame = CGRect(
+            x: state.screen.frame.minX + local.minX,
+            y: state.screen.frame.maxY - local.maxY,
+            width: size.width,
+            height: size.height
+        )
+        let toolbar = ScreenshotToolToolbar(
+            showsLongCapture: false,
+            showsResultActions: false,
+            onTranslate: {},
+            onLongCapture: {},
+            onSave: {},
+            onCancel: { [weak self] in self?.cancel() },
+            onDone: { [weak self] in self?.finishLongCapture() }
+        )
+        let window = ScreenshotOverlayWindow(
+            contentRect: frame,
+            styleMask: [.borderless, .nonactivatingPanel],
+            backing: .buffered,
+            defer: false
+        )
+        window.level = .screenSaver
+        window.backgroundColor = .clear
+        window.isOpaque = false
+        window.hasShadow = false
+        window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
+        window.contentView = ScreenshotToolHostingView(rootView: toolbar)
+        window.orderFrontRegardless()
+        scrollToolbarWindow = window
+    }
+
+    private func restoreOverlayInput() {
+        for overlay in overlayWindows.values {
+            overlay.ignoresMouseEvents = false
+        }
+        scrollToolbarWindow?.orderOut(nil)
+        scrollToolbarWindow = nil
+        if isActive, !cursorPushed {
+            NSCursor.crosshair.push()
+            cursorPushed = true
+        }
+    }
+
     private func tearDown() {
+        stopScrollMonitoring()
+        stitcher = nil
+        resultImage = nil
+        isCapturingScrollFrame = false
+        isFinishingLongCapture = false
+        scrollToolbarWindow?.orderOut(nil)
+        scrollToolbarWindow = nil
         keyboardEventTap.finish()
         if let eventMonitor {
             NSEvent.removeMonitor(eventMonitor)
             self.eventMonitor = nil
         }
         hideOverlays()
-        NSCursor.pop()
+        if cursorPushed {
+            NSCursor.pop()
+            cursorPushed = false
+        }
         isActive = false
         sessionID = nil
         activeScreen = nil

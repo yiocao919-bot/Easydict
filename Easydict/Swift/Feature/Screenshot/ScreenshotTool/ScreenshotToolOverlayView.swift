@@ -15,6 +15,7 @@ struct ScreenshotToolOverlayView: View {
     @ObservedObject var state: ScreenshotToolState
 
     let onTranslate: () -> ()
+    let onLongCapture: () -> ()
     let onSave: () -> ()
     let onCancel: () -> ()
     let onDone: () -> ()
@@ -25,10 +26,14 @@ struct ScreenshotToolOverlayView: View {
                 backgroundImage
                 dimLayer
                 highlightLayer
+                resultLayer
                 selectionChrome
                 interactionLayer
-                if state.phase == .editing {
+                if state.phase == .editing || state.phase == .reviewing {
                     toolbar(in: geometry.size)
+                }
+                if state.phase == .scrolling, let preview = state.previewImage {
+                    previewPanel(preview, in: geometry.size)
                 }
             }
         }
@@ -52,7 +57,7 @@ struct ScreenshotToolOverlayView: View {
                         state.beginDrag(at: value.startLocation)
                     }
                     state.updateDrag(to: value.location)
-                } else {
+                } else if state.phase == .editing {
                     if state.dragStart == nil {
                         state.beginEditDrag(at: value.startLocation)
                     }
@@ -62,7 +67,7 @@ struct ScreenshotToolOverlayView: View {
             .onEnded { value in
                 if state.phase == .selecting {
                     state.endDrag(at: value.location)
-                } else if state.dragStart != nil {
+                } else if state.phase == .editing, state.dragStart != nil {
                     state.endDrag(at: value.location)
                 }
             }
@@ -72,6 +77,20 @@ struct ScreenshotToolOverlayView: View {
         Image(decorative: state.image, scale: state.scale)
             .resizable()
             .interpolation(.none)
+            .mask {
+                if state.showsLiveSelection, !state.selectedRect.isEmpty {
+                    Rectangle()
+                        .overlay {
+                            Rectangle()
+                                .frame(width: state.selectedRect.width, height: state.selectedRect.height)
+                                .position(x: state.selectedRect.midX, y: state.selectedRect.midY)
+                                .blendMode(.destinationOut)
+                        }
+                        .compositingGroup()
+                } else {
+                    Rectangle()
+                }
+            }
     }
 
     private var dimLayer: some View {
@@ -102,24 +121,41 @@ struct ScreenshotToolOverlayView: View {
         }
     }
 
+    private var resultLayer: some View {
+        Group {
+            if state.phase == .reviewing, let preview = state.previewImage, !state.selectedRect.isEmpty {
+                Image(decorative: preview, scale: state.scale)
+                    .resizable()
+                    .interpolation(.high)
+                    .scaledToFit()
+                    .frame(width: state.selectedRect.width, height: state.selectedRect.height)
+                    .background(Color.black.opacity(0.72))
+                    .clipped()
+                    .position(x: state.selectedRect.midX, y: state.selectedRect.midY)
+            }
+        }
+    }
+
     private var selectionChrome: some View {
         Group {
-            if state.phase == .editing, !state.selectedRect.isEmpty {
+            if state.phase != .selecting, !state.selectedRect.isEmpty {
                 Rectangle()
                     .stroke(Color.white, lineWidth: 1)
                     .frame(width: state.selectedRect.width, height: state.selectedRect.height)
                     .position(x: state.selectedRect.midX, y: state.selectedRect.midY)
 
-                ForEach(Array(ScreenshotToolHandle.allCases.enumerated()), id: \.offset) { _, handle in
-                    let point = ScreenshotToolGeometry.handlePoint(handle, in: state.selectedRect)
-                    Circle()
-                        .fill(Color.white)
-                        .overlay { Circle().stroke(Color.accentColor, lineWidth: 1) }
-                        .frame(
-                            width: ScreenshotToolGeometry.handleSize,
-                            height: ScreenshotToolGeometry.handleSize
-                        )
-                        .position(point)
+                if state.phase == .editing {
+                    ForEach(Array(ScreenshotToolHandle.allCases.enumerated()), id: \.offset) { _, handle in
+                        let point = ScreenshotToolGeometry.handlePoint(handle, in: state.selectedRect)
+                        Circle()
+                            .fill(Color.white)
+                            .overlay { Circle().stroke(Color.accentColor, lineWidth: 1) }
+                            .frame(
+                                width: ScreenshotToolGeometry.handleSize,
+                                height: ScreenshotToolGeometry.handleSize
+                            )
+                            .position(point)
+                    }
                 }
 
                 Text(state.pixelSizeText)
@@ -151,25 +187,47 @@ struct ScreenshotToolOverlayView: View {
             .contentShape(Rectangle())
             .gesture(dragGesture)
             .onTapGesture(count: 2) {
-                if state.phase == .editing {
+                if state.phase == .editing || state.phase == .reviewing {
                     onDone()
                 }
             }
+            .allowsHitTesting(state.phase != .scrolling)
     }
 
     private func toolbar(in screenSize: CGSize) -> some View {
         let frame = ScreenshotToolGeometry.toolbarFrame(
             selection: state.selectedRect,
-            toolbarSize: ScreenshotToolToolbarMetrics.size,
+            toolbarSize: ScreenshotToolToolbarMetrics.size(for: state.phase),
             screenSize: screenSize
         )
         return ScreenshotToolToolbar(
+            showsLongCapture: state.phase == .editing,
+            showsResultActions: true,
             onTranslate: onTranslate,
+            onLongCapture: onLongCapture,
             onSave: onSave,
             onCancel: onCancel,
             onDone: onDone
         )
         .position(x: frame.midX, y: frame.midY)
+    }
+
+    private func previewPanel(_ image: CGImage, in screenSize: CGSize) -> some View {
+        let width: CGFloat = 120
+        let height = min(220, width * CGFloat(image.height) / CGFloat(max(image.width, 1)))
+        let x = min(state.selectedRect.maxX + 12 + width / 2, screenSize.width - width / 2 - 8)
+        let y = min(max(state.selectedRect.minY + height / 2, height / 2 + 8), screenSize.height - height / 2 - 8)
+        return Image(decorative: image, scale: state.scale)
+            .resizable()
+            .interpolation(.none)
+            .scaledToFit()
+            .frame(width: width, height: height)
+            .background(Color.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                    .strokeBorder(Color.white.opacity(0.35), lineWidth: 1)
+            }
+            .position(x: max(x, width / 2 + 8), y: y)
     }
 }
 

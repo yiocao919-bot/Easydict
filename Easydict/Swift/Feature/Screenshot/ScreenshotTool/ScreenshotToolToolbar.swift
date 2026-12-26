@@ -13,15 +13,23 @@ import SwiftUI
 struct ScreenshotToolToolbar: View {
     // MARK: Internal
 
+    var showsLongCapture = true
+    var showsResultActions = true
     let onTranslate: () -> ()
+    let onLongCapture: () -> ()
     let onSave: () -> ()
     let onCancel: () -> ()
     let onDone: () -> ()
 
     var body: some View {
         HStack(spacing: 2) {
-            toolbarButton("screenshot_tool.translate", symbol: .textViewfinder, action: onTranslate)
-            toolbarButton("screenshot_tool.save", symbol: .squareAndArrowDown, action: onSave)
+            if showsResultActions {
+                toolbarButton("screenshot_tool.translate", symbol: .textViewfinder, action: onTranslate)
+                if showsLongCapture {
+                    toolbarButton("screenshot_tool.long_capture", symbol: .arrowUpAndDown, action: onLongCapture)
+                }
+                toolbarButton("screenshot_tool.save", symbol: .squareAndArrowDown, action: onSave)
+            }
             toolbarButton("screenshot_tool.cancel", symbol: .xmark, action: onCancel)
             toolbarButton("screenshot_tool.done", symbol: .checkmark, action: onDone)
         }
@@ -58,5 +66,18 @@ struct ScreenshotToolToolbar: View {
 // MARK: - ScreenshotToolToolbarMetrics
 
 enum ScreenshotToolToolbarMetrics {
-    static let size = CGSize(width: 132, height: 36)
+    static let editingSize = CGSize(width: 162, height: 36)
+    static let reviewingSize = CGSize(width: 132, height: 36)
+    static let scrollingSize = CGSize(width: 72, height: 36)
+
+    static func size(for phase: ScreenshotToolPhase) -> CGSize {
+        switch phase {
+        case .editing, .selecting:
+            editingSize
+        case .reviewing:
+            reviewingSize
+        case .scrolling:
+            scrollingSize
+        }
+    }
 }
