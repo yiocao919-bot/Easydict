@@ -13,6 +13,9 @@
 		A1C0DE010000000000000004 /* ScreenshotToolToolbar.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE010000000000000014 /* ScreenshotToolToolbar.swift */; };
 		A1C0DE010000000000000005 /* ScreenshotToolGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE010000000000000015 /* ScreenshotToolGeometry.swift */; };
 		A1C0DE010000000000000006 /* ScreenshotToolWindowLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE010000000000000016 /* ScreenshotToolWindowLookup.swift */; };
+		A1C0DE010000000000000007 /* ScreenshotScrollStitcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE010000000000000017 /* ScreenshotScrollStitcher.swift */; };
+		A1C0DE010000000000000008 /* ScreenshotScrollCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE010000000000000018 /* ScreenshotScrollCapture.swift */; };
+		A1C0DE010000000000000009 /* ScreenshotScrollStitcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1C0DE010000000000000019 /* ScreenshotScrollStitcherTests.swift */; };
 		02DEDC04202604300000007E /* MarkdownRenderer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DEDC042026043000000002 /* MarkdownRenderer.swift */; };
 		02DEDC04202604300000008E /* MarkdownLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DEDC042026043000000003 /* MarkdownLabel.swift */; };
 		02DEDC04202604300000009E /* MarkdownToggleButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 02DEDC042026043000000004 /* MarkdownToggleButton.swift */; };
@@ -1406,6 +1409,9 @@
 		A1C0DE010000000000000014 /* ScreenshotToolToolbar.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotToolToolbar.swift; sourceTree = "<group>"; };
 		A1C0DE010000000000000015 /* ScreenshotToolGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotToolGeometry.swift; sourceTree = "<group>"; };
 		A1C0DE010000000000000016 /* ScreenshotToolWindowLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotToolWindowLookup.swift; sourceTree = "<group>"; };
+		A1C0DE010000000000000017 /* ScreenshotScrollStitcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotScrollStitcher.swift; sourceTree = "<group>"; };
+		A1C0DE010000000000000018 /* ScreenshotScrollCapture.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotScrollCapture.swift; sourceTree = "<group>"; };
+		A1C0DE010000000000000019 /* ScreenshotScrollStitcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotScrollStitcherTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -1776,6 +1782,8 @@
 				A1C0DE010000000000000014 /* ScreenshotToolToolbar.swift */,
 				A1C0DE010000000000000015 /* ScreenshotToolGeometry.swift */,
 				A1C0DE010000000000000016 /* ScreenshotToolWindowLookup.swift */,
+				A1C0DE010000000000000017 /* ScreenshotScrollStitcher.swift */,
+				A1C0DE010000000000000018 /* ScreenshotScrollCapture.swift */,
 			);
 			path = ScreenshotTool;
 			sourceTree = "<group>";
@@ -3687,11 +3695,20 @@
 			path = Model;
 			sourceTree = "<group>";
 		};
+		A1C0DE010000000000000021 /* Screenshot */ = {
+			isa = PBXGroup;
+			children = (
+				A1C0DE010000000000000019 /* ScreenshotScrollStitcherTests.swift */,
+			);
+			path = Screenshot;
+			sourceTree = "<group>";
+		};
 		BE5912DE778CDCD8495CA4E5 /* Feature */ = {
 			isa = PBXGroup;
 			children = (
 				A73120261023000000000003 /* Localization */,
 				A12760012026090500000003 /* Query */,
+				A1C0DE010000000000000021 /* Screenshot */,
 				02DEDC0420260430000000C1 /* Markdown */,
 				030732CB2F24862A0001382A /* OCR */,
 			);
@@ -4431,6 +4448,7 @@
 				E2026C12000000000000000A /* LLMCLICoreTests.swift in Sources */,
 				1CC83D91B3954BE7894CC2C8 /* MDictReaderTests.swift in Sources */,
 				02DEDC0420260430000000BE /* MarkdownRendererTests.swift in Sources */,
+				A1C0DE010000000000000009 /* ScreenshotScrollStitcherTests.swift in Sources */,
 				A12760012026090500000001 /* ReverseTranslationTests.swift in Sources */,
 				C09AC0F264D246FC90F9A277 /* AppleServiceTests.swift in Sources */,
 				03A884782F13000100D5C0DE /* AppleScriptExecutorTests.swift in Sources */,
@@ -4606,6 +4624,8 @@
 				A1C0DE010000000000000004 /* ScreenshotToolToolbar.swift in Sources */,
 				A1C0DE010000000000000005 /* ScreenshotToolGeometry.swift in Sources */,
 				A1C0DE010000000000000006 /* ScreenshotToolWindowLookup.swift in Sources */,
+				A1C0DE010000000000000007 /* ScreenshotScrollStitcher.swift in Sources */,
+				A1C0DE010000000000000008 /* ScreenshotScrollCapture.swift in Sources */,
 				03FEF1632D45D5C2002D5F28 /* HostWindowManager.swift in Sources */,
 				D19B61022026121000000001 /* QueryWindowStreamingGrowth.swift in Sources */,
 				033363A0293A05D200FED9C8 /* EZSelectLanguageButton.m in Sources */,
